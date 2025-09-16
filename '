@@ -1,0 +1,58 @@
+import pygame
+import numpy as np
+
+from node import Node
+from connection import Connection
+from node_factory import Node_Factory
+
+class Simulation:
+
+    def __init__(self):
+        self.nodes = []
+        self.selected = []
+        self.connections = []
+
+    def run(self):
+        # pygame setup
+        pygame.init()
+        screen = pygame.display.set_mode((1200, 600))
+        running = True
+        clock = pygame.time.Clock()
+
+        rng = np.random.default_rng()
+
+        while running:
+            dt = clock.tick(60) / 1000.0 # Limit to 60 FPS, get delta time in seconds
+
+            screen.fill((0,0,0))
+
+            for n in self.nodes:
+                n.draw(screen)
+                n.update_physics(dt)
+
+            for c in self.connections:
+                c.draw(screen)
+                c.update_physics(dt)
+
+            # poll for events
+            # pygame.QUIT event means the user clicked X to close your window
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    running = False
+                    
+                elif event.type == pygame.MOUSEBUTTONUP:
+                    for n in self.nodes:
+                        if n.bounding_box.collidepoint(pygame.mouse.get_pos()):
+                            n.color = (255, 255, 200)
+                            self.selected.append(n)
+
+                elif event.type == pygame.KEYUP:
+                    node = Node_Factory.create_node(*pygame.mouse.get_pos())
+                    self.nodes.append(node)
+
+
+            # flip() the display to put your work on screen
+            pygame.display.flip()
+
+        pygame.quit()
+
