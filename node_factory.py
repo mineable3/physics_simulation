@@ -2,7 +2,6 @@ import pygame
 import numpy as np
 
 from node import Node
-from connection import Connection
 
 class Node_Factory:
 
@@ -28,10 +27,4 @@ class Node_Factory:
         node.set_pos(np.array([x, y]))
 
         return node
-
-    @staticmethod
-    def make_connection(node1, node2) -> Connection:
-        connection = Connection(node1, node2)
-
-        return connection
 

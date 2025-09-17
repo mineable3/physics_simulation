@@ -3,7 +3,6 @@ import numpy as np
 import math
 
 from node import Node
-from connection import Connection
 from node_factory import Node_Factory
 
 class Simulation:
@@ -16,7 +15,6 @@ class Simulation:
     def connection_force(self, distance: float, desired_distance=60, standard_force=50) -> float:
         return -standard_force * math.e**(-((distance - desired_distance)/(0.5*standard_force))**4) + standard_force
 
-    #hi
     def repelling_force(self, distance: float, desired_distance=50, standard_force=50) -> float:
         if distance >= desired_distance:
             return 0.0
@@ -44,8 +42,12 @@ class Simulation:
             # Drawing and physics
             
             if physics_counter < max_physics_iterations:
+
+                # Physics loop
                 for n in self.nodes:
                     n.update_physics(dt)
+
+                    # Apply attractive force for all of n's connections
                     for con in n.connections:
                         dif = n.pos - con.pos
                         pygame.draw.line(screen, (50, 200, 39), n.pos, con.pos, 1)
@@ -61,10 +63,6 @@ class Simulation:
                     for con in n.connections:
                         pygame.draw.line(screen, (50, 200, 39), n.pos, con.pos, 1)
 
-            #for c in self.connections:
-            #    c.draw(screen)
-            #    c.update_physics(dt)
-
             # poll for events
             # pygame.QUIT event means the user clicked X to close your window
             for event in pygame.event.get():
@@ -78,8 +76,6 @@ class Simulation:
                                 if n.bounding_box.collidepoint(pygame.mouse.get_pos()):
 
                                     if len(self.selected) == 1:
-                                        #connection = Node_Factory.make_connection(self.selected[0], n)
-                                        #self.connections.append(connection)
                                         self.selected[0].add_connection(n)
                                         n.add_connection(self.selected[0])
 
