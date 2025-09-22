@@ -1,3 +1,4 @@
+import csv
 import pygame
 import numpy as np
 import math
@@ -22,6 +23,19 @@ class Simulation:
             # Opposite of the connection force (attracting) is the repelling force
             return -self.connection_force(distance, desired_distance, standard_force)
 
+    def create_nodes(self, file_name: str) -> None:
+        with open(file_name, newline='') as csvfile:
+            spamreader = csv.reader(csvfile, delimiter=',', quotechar='"')
+            header = ""
+            for i, row in enumerate(spamreader):
+                if i == 0:
+                    header = row
+                node = Node_Factory.create_node(600+20*i, 300+(i%2), i==0)
+                for j in range(4):
+                    node.add_attribute(header[j], row[j])
+
+                self.nodes.append(node)
+
     def run(self):
         # pygame setup
         pygame.init()
@@ -33,6 +47,8 @@ class Simulation:
 
         physics_counter = 0
         max_physics_iterations = 1_000
+
+        self.create_nodes("data.csv")
 
         while running:
             dt = clock.tick(60) / 1000.0 # Limit to 60 FPS, get delta time in seconds
@@ -71,29 +87,20 @@ class Simulation:
                         running = False
                     
                     case pygame.MOUSEBUTTONUP:
-                        if physics_counter < max_physics_iterations:
-                            for n in self.nodes:
-                                if n.bounding_box.collidepoint(pygame.mouse.get_pos()):
-
-                                    if len(self.selected) == 1:
-                                        self.selected[0].add_connection(n)
-                                        n.add_connection(self.selected[0])
-
-                                        self.selected[0].set_highlight(False)
-                                        self.selected.clear()
-                                        break
-                                    else:
-                                        n.set_highlight(True)
-                                        self.selected.append(n)
-                                        break
+                        for n in self.nodes:
+                            if n.bounding_box.collidepoint(pygame.mouse.get_pos()):
+                                n.set_highlight(True)
+                                self.selected.append(n)
 
                     case pygame.KEYUP:
                         match event.key:
-                            case pygame.K_SPACE:
-                                if physics_counter < max_physics_iterations:
-                                    node = Node_Factory.create_node(*pygame.mouse.get_pos())
-                                    self.nodes.append(node)
                             case pygame.K_c:
+                                for n in self.selected:
+                                    n.set_highlight(False)
+                                self.selected.clear()
+                            case pygame.K_p:
+                                for n in self.selected:
+                                    print(n)
                                 for n in self.selected:
                                     n.set_highlight(False)
                                 self.selected.clear()

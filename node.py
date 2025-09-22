@@ -100,3 +100,11 @@ class Node:
 
         pygame.draw.circle(screen, self.color, self.pos, self.radius)
 
+    def __str__(self) -> str:
+        string = ""
+
+        for key, val in self.attributes.items():
+            string += key + ": " + val + ", "
+
+        return string
+

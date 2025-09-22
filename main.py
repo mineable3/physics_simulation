@@ -11,7 +11,8 @@ if __name__ == "__main__":
     with open("data.csv", newline='') as csvfile:
         spamreader = csv.reader(csvfile, delimiter=',', quotechar='"')
         for row in spamreader:
+            #print(row)
+            pass
 
-            print(row)
-    # s.run()
+    s.run()
 
