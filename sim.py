@@ -36,6 +36,18 @@ class Simulation:
 
                 self.nodes.append(node)
 
+    def create_links(self, file_name: str) -> None:
+        with open(file_name, newline='') as csvfile:
+            spamreader = csv.reader(csvfile, delimiter=',', quotechar='"')
+            header = ""
+            for i, row in enumerate(spamreader):
+                if i == 0:
+                    header = row
+                for j in range(4):
+                    node.add_attribute(header[j], row[j])
+
+                self.nodes.append(node)
+
     def run(self):
         # pygame setup
         pygame.init()
@@ -46,7 +58,7 @@ class Simulation:
         rng = np.random.default_rng()
 
         physics_counter = 0
-        max_physics_iterations = 1_000
+        max_physics_iterations = 100_000
 
         self.create_nodes("data.csv")
 
