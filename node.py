@@ -1,19 +1,24 @@
+import math
 import numpy as np
 import pygame
+
 from typing import Any, Self
+from constants import GRAVITATIONAL_CONSTANT, MASS_OF_EARTH, MAX_GRAVITATIONAL_FORCE
 
 class Node:
 
-    def __init__(self, unmovable=False, radius=5) -> None:
+    def __init__(self, x: int, y: int, mass=MASS_OF_EARTH, unmovable=False, radius=5) -> None:
         """
         Args:
+            mass (float): The mass of this node in Kilograms
             radius (int): The size of the node
             unmovable (bool): Is this node unmovable? If True, this node's position will not
                 be affected by physics updates (ie. other nodes or connections)
         """
+        self.mass = mass
         self.radius = radius
         self.unmovable = unmovable
-        self.pos = np.array([-1, -1])
+        self.pos = np.array([x, y])
         self.velocity = np.zeros(2)
         self.attributes = dict()
         self.bounding_box = pygame.Rect(0, 0, 2*radius, 2*radius)
@@ -73,16 +78,38 @@ class Node:
             return
         self.velocity = self.velocity + vec
 
+    def apply_gravity_force_from(self, other) -> None:
+        # Stopping the object applying the force on its self
+        if self is other:
+            return None
+
+        theta = math.atan2(other.pos[1] - self.pos[1], other.pos[0] - self.pos[0])
+
+        distance = math.sqrt((other.pos[0] - self.pos[0])**2 + (other.pos[1] - self.pos[1])**2)
+        
+        if distance < self.radius * 2:
+            return None
+
+        # F = (G * m1 * m2) / r^2
+        force = min(GRAVITATIONAL_CONSTANT * (self.mass * other.mass) / (distance**2), MAX_GRAVITATIONAL_FORCE)
+
+        # F=ma rearranged to a=F/m
+        accel = 0
+        if self.mass:
+            accel = force / self.mass
+
+        self.add_to_velocity(np.array([int(math.cos(theta) * accel), int(math.sin(theta) * accel)]))
+
     def update_physics(self, dt: float) -> None:
         # Ignores if this node is unmovable
         if self.unmovable:
             return
 
         # slowly decaying velocity (drag/friction)
-        self.velocity *= 0.9835
-        self.velocity.round(decimals=0)
+        #self.velocity *= (0.9835 * dt)
 
-        self.pos = self.pos + (dt * self.velocity)
+        self.pos = self.pos + (self.velocity * 0.9835 * dt)
+        self.pos.round(decimals=0)
 
         # Moving the bounding box to cover the node
         self.bounding_box.x = self.pos[0] - self.radius
@@ -101,10 +128,5 @@ class Node:
         pygame.draw.circle(screen, self.color, self.pos, self.radius)
 
     def __str__(self) -> str:
-        string = ""
-
-        for key, val in self.attributes.items():
-            string += key + ": " + val + ", "
-
-        return string
+        return f"Node at ({self.pos[0]}, {self.pos[1]})"
 

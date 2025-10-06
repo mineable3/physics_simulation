@@ -8,7 +8,6 @@ class Node_Factory:
     def __init__(self):
         pass
 
-    @staticmethod
     def create_node(x: int, y: int, unmovable=False) -> Node:
         """
         Creates a node at the given location
@@ -22,7 +21,7 @@ class Node_Factory:
         Returns:
             A new Node created with the given parameters
         """
-        node = Node(unmovable=unmovable)
+        node = Node(mass=1, unmovable=unmovable)
 
         node.set_pos(np.array([x, y]))
 

@@ -5,46 +5,25 @@ import math
 
 from node import Node
 from node_factory import Node_Factory
+from constants import GRAVITATIONAL_CONSTANT, MASS_OF_EARTH
 
 class Simulation:
 
     def __init__(self):
-        self.nodes = [Node_Factory.create_node(600, 300, True)]
+        self.nodes = []
         self.selected = []
         self.connections = []
-
-    def connection_force(self, distance: float, desired_distance=60, standard_force=50) -> float:
-        return -standard_force * math.e**(-((distance - desired_distance)/(0.5*standard_force))**4) + standard_force
-
-    def repelling_force(self, distance: float, desired_distance=50, standard_force=50) -> float:
-        if distance >= desired_distance:
-            return 0.0
-        else:
-            # Opposite of the connection force (attracting) is the repelling force
-            return -self.connection_force(distance, desired_distance, standard_force)
 
     def create_nodes(self, file_name: str) -> None:
         with open(file_name, newline='') as csvfile:
             spamreader = csv.reader(csvfile, delimiter=',', quotechar='"')
-            header = ""
-            for i, row in enumerate(spamreader):
+            for i, values in enumerate(spamreader):
+                # for the title row
                 if i == 0:
-                    header = row
-                node = Node_Factory.create_node(600+20*i, 300+(i%2), i==0)
-                for j in range(4):
-                    node.add_attribute(header[j], row[j])
+                    continue
 
-                self.nodes.append(node)
-
-    def create_links(self, file_name: str) -> None:
-        with open(file_name, newline='') as csvfile:
-            spamreader = csv.reader(csvfile, delimiter=',', quotechar='"')
-            header = ""
-            for i, row in enumerate(spamreader):
-                if i == 0:
-                    header = row
-                for j in range(4):
-                    node.add_attribute(header[j], row[j])
+                node = Node(x=int(values[0]), y=int(values[1]), mass=MASS_OF_EARTH*(float(values[4])))
+                node.add_to_velocity(np.array([int(values[2]), int(values[3])]))
 
                 self.nodes.append(node)
 
@@ -57,10 +36,8 @@ class Simulation:
 
         rng = np.random.default_rng()
 
-        physics_counter = 0
-        max_physics_iterations = 100_000
-
-        self.create_nodes("data.csv")
+        self.create_nodes(".\\data.csv")
+        self.nodes.append(Node(600, 300, mass=MASS_OF_EARTH*10**9, unmovable=True, radius=10))
 
         while running:
             dt = clock.tick(60) / 1000.0 # Limit to 60 FPS, get delta time in seconds
@@ -68,28 +45,15 @@ class Simulation:
             screen.fill((0,0,0))
 
             # Drawing and physics
-            
-            if physics_counter < max_physics_iterations:
+            for n in self.nodes:
+                for other in self.nodes:
+                    n.apply_gravity_force_from(other)
 
-                # Physics loop
-                for n in self.nodes:
-                    n.update_physics(dt)
+            for n in self.nodes:
+                n.update_physics(dt)
 
-                    # Apply attractive force for all of n's connections
-                    for con in n.connections:
-                        dif = n.pos - con.pos
-                        pygame.draw.line(screen, (50, 200, 39), n.pos, con.pos, 1)
-                        con.add_to_velocity(dt * self.connection_force(np.hypot(dif[0], dif[1])) * dif)
-                    for n2 in self.nodes:
-                        if n2 != n:
-                            dif = n.pos - n2.pos
-                            n2.add_to_velocity(dt * self.repelling_force(np.hypot(dif[0], dif[1])) * dif)
-                    n.draw(screen)
-            else:
-                for n in self.nodes:
-                    n.draw(screen)
-                    for con in n.connections:
-                        pygame.draw.line(screen, (50, 200, 39), n.pos, con.pos, 1)
+            for n in self.nodes:
+                n.draw(screen)
 
             # poll for events
             # pygame.QUIT event means the user clicked X to close your window
@@ -119,7 +83,6 @@ class Simulation:
 
             # flip() the display to put your work on screen
             pygame.display.flip()
-            physics_counter += 1
 
         pygame.quit()
 
